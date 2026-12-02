@@ -474,7 +474,9 @@ class StandardMetadata:
                     msg = 'Field {key} declared as dynamic in "project.dynamic" but is defined'
                     error_collector.config_error(msg, key=f"project.{field_str}")
 
-        name = pyproject.ensure_str(project.get("name")) or "UNKNOWN"
+        name = pyproject.ensure_str(project.get("name"))
+        if name is None:
+            name = "UNKNOWN"
 
         version: packaging.version.Version | None = packaging.version.Version("0.0.0")
         raw_version = project.get("version")

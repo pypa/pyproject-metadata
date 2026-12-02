@@ -68,6 +68,15 @@ def all_errors(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) 
         pytest.param(
             """
                 [project]
+                name = ""
+                version = "0.1.0"
+            """,
+            "Invalid project name ''",
+            id="Empty project name",
+        ),
+        pytest.param(
+            """
+                [project]
                 name = "test"
                 version = "0.1.0"
                 not-real-key = true
@@ -957,6 +966,20 @@ def test_load(
                 'Field "project.version" missing and \'version\' not specified in "project.dynamic"',
             ],
             id="Missing project name",
+        ),
+        pytest.param(
+            """
+                [project]
+                name = ""
+            """,
+            [
+                'Field "project.version" missing and \'version\' not specified in "project.dynamic"',
+                (
+                    "Invalid project name ''. A valid name consists only of ASCII letters and "
+                    "numbers, period, underscore and hyphen. It must start and end with a letter or number"
+                ),
+            ],
+            id="Empty name and missing version",
         ),
         pytest.param(
             """
