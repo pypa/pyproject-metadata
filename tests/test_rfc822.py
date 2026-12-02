@@ -7,8 +7,8 @@ import inspect
 import re
 import textwrap
 
+import packaging.requirements
 import pytest
-from packaging.requirements import Requirement
 from packaging.version import Version
 
 import pyproject_metadata
@@ -231,7 +231,7 @@ def test_convert_optional_dependencies() -> None:
 
 
 def test_optional_dependency_with_custom_requirement() -> None:
-    class LocatedRequirement(Requirement):
+    class LocatedRequirement(packaging.requirements.Requirement):
         def __init__(self, text: str, *, source: str) -> None:
             super().__init__(text)
             self.source = source

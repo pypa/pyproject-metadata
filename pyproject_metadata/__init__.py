@@ -82,10 +82,10 @@ if typing.TYPE_CHECKING:
     from .project_table import Dynamic, ProjectTable
 
 import packaging.markers
+import packaging.requirements
 import packaging.specifiers
 import packaging.utils
 import packaging.version
-from packaging.requirements import Requirement
 
 if sys.version_info < (3, 12, 4):
     RE_EOL_STR = re.compile(r"[\r\n]+")
@@ -331,9 +331,11 @@ class StandardMetadata:
     license_files: list[pathlib.Path] | None = None
     readme: Readme | None = None
     requires_python: packaging.specifiers.SpecifierSet | None = None
-    dependencies: list[Requirement] = dataclasses.field(default_factory=list)
-    optional_dependencies: dict[str, list[Requirement]] = dataclasses.field(
-        default_factory=dict
+    dependencies: list[packaging.requirements.Requirement] = dataclasses.field(
+        default_factory=list
+    )
+    optional_dependencies: dict[str, list[packaging.requirements.Requirement]] = (
+        dataclasses.field(default_factory=dict)
     )
     entrypoints: dict[str, dict[str, str]] = dataclasses.field(default_factory=dict)
     authors: list[tuple[str, str | None]] = dataclasses.field(default_factory=list)
@@ -869,7 +871,9 @@ def _email_list(people: list[tuple[str, str | None]]) -> str | None:
     )
 
 
-def _format_extra_req(extra: str, requirement: Requirement) -> str:
+def _format_extra_req(
+    extra: str, requirement: packaging.requirements.Requirement
+) -> str:
     """
     Format the requirement with an extra marker.
     """
@@ -882,7 +886,7 @@ def _format_extra_req(extra: str, requirement: Requirement) -> str:
         prefix = dependency.removesuffix(f"; {original}")
         if prefix == dependency:
             # Normalize the separator used by a custom requirement formatter.
-            normalized = Requirement(dependency)
+            normalized = packaging.requirements.Requirement(dependency)
             prefix = str(normalized).removesuffix(f"; {normalized.marker}")
         dependency = prefix.rstrip()
         if "or" in existing._markers:  # noqa: SLF001
