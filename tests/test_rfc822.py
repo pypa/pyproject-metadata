@@ -8,6 +8,8 @@ import re
 import textwrap
 
 import pytest
+from packaging.requirements import Requirement
+from packaging.version import Version
 
 import pyproject_metadata
 import pyproject_metadata.constants
@@ -210,17 +212,44 @@ def test_convert_optional_dependencies() -> None:
                     "test": [
                         'foo; os_name == "nt" or sys_platform == "win32"',
                         'bar; os_name == "posix" and sys_platform == "linux"',
+                        "baz @ https://example.com/pkg;param",
                     ],
                 },
             },
         }
     )
+    original = [str(dep) for dep in metadata.optional_dependencies["test"]]
+
     message = metadata.as_rfc822()
     requires = message.get_all("Requires-Dist")
     assert requires == [
         'foo; (os_name == "nt" or sys_platform == "win32") and extra == "test"',
         'bar; os_name == "posix" and sys_platform == "linux" and extra == "test"',
+        f'{original[2]} ; extra == "test"',
     ]
+    assert [str(dep) for dep in metadata.optional_dependencies["test"]] == original
+
+
+def test_optional_dependency_with_custom_requirement() -> None:
+    class LocatedRequirement(Requirement):
+        def __init__(self, text: str, *, source: str) -> None:
+            super().__init__(text)
+            self.source = source
+
+        def __str__(self) -> str:
+            return super().__str__().replace("; ", ";  ", 1)
+
+    dependency = LocatedRequirement(
+        'demo>=1; sys_platform == "value;part"', source="plugin"
+    )
+    metadata = pyproject_metadata.StandardMetadata(
+        "example", Version("0.1.0"), optional_dependencies={"test": [dependency]}
+    )
+
+    assert metadata.as_rfc822().get_all("Requires-Dist") == [
+        'demo>=1; sys_platform == "value;part" and extra == "test"'
+    ]
+    assert str(dependency) == 'demo>=1;  sys_platform == "value;part"'
 
 
 def test_convert_author_email() -> None:
