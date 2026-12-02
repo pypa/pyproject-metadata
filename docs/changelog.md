@@ -4,7 +4,8 @@
 
 Fixes:
 
-- Reject an empty `project.name` instead of silently replacing it with `UNKNOWN`.
+- Reject an empty `project.name` instead of silently replacing it with
+  `UNKNOWN`.
 
 ## 0.12.1 (7-3-2026)
 
