@@ -33,6 +33,23 @@ Example usage:
 
 from __future__ import annotations
 
+__lazy_modules__ = {
+    "contextlib",
+    "copy",
+    "itertools",
+    "keyword",
+    "packaging.markers",
+    "packaging.specifiers",
+    "packaging.utils",
+    "packaging.version",
+    "pathlib",
+    "warnings",
+    f"{__spec__.parent}",
+    f"{__spec__.parent}.errors",
+    f"{__spec__.parent}.project_table",
+    f"{__spec__.parent}.pyproject",
+}
+
 import contextlib
 import copy
 import dataclasses

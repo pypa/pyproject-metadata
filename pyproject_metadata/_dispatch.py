@@ -6,6 +6,8 @@ This module contains dispatchers for use in project_table.py.
 
 from __future__ import annotations
 
+__lazy_modules__ = {"functools", "re"}
+
 import functools
 import re
 import typing

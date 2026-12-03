@@ -11,6 +11,8 @@ record errors.
 
 from __future__ import annotations
 
+__lazy_modules__ = {"packaging.requirements", "pathlib"}
+
 import dataclasses
 import pathlib
 import typing

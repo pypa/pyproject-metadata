@@ -91,3 +91,10 @@ repos:
     rev: 1589a99867d6cac494ac7545fe6a83108580a3ee # frozen: 2026.08.14
     hooks:
       - id: sp-repo-review
+
+  - repo: https://github.com/henryiii/flake8-lazy
+    rev: v0.11.0 # frozen: v0.11.0
+    hooks:
+      - id: flake8-lazy
+        args: [--apply=set]
+        files: ^pyproject_metadata/

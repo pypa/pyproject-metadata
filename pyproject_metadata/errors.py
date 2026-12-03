@@ -9,6 +9,8 @@ re-exported in the top-level package.
 
 from __future__ import annotations
 
+__lazy_modules__ = {"typing", "warnings"}
+
 import builtins
 import contextlib
 import dataclasses
