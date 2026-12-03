@@ -35,10 +35,10 @@ from __future__ import annotations
 
 __lazy_modules__ = {
     "contextlib",
-    "copy",
     "itertools",
     "keyword",
     "packaging.markers",
+    "packaging.requirements",
     "packaging.specifiers",
     "packaging.utils",
     "packaging.version",
@@ -51,7 +51,6 @@ __lazy_modules__ = {
 }
 
 import contextlib
-import copy
 import dataclasses
 import email.message
 import email.policy
@@ -75,8 +74,6 @@ if typing.TYPE_CHECKING:
     from collections.abc import Generator, Mapping
     from typing import Any
 
-    from packaging.requirements import Requirement
-
     if sys.version_info < (3, 11):
         from typing_extensions import Self
     else:
@@ -85,6 +82,7 @@ if typing.TYPE_CHECKING:
     from .project_table import Dynamic, ProjectTable
 
 import packaging.markers
+import packaging.requirements
 import packaging.specifiers
 import packaging.utils
 import packaging.version
@@ -333,9 +331,11 @@ class StandardMetadata:
     license_files: list[pathlib.Path] | None = None
     readme: Readme | None = None
     requires_python: packaging.specifiers.SpecifierSet | None = None
-    dependencies: list[Requirement] = dataclasses.field(default_factory=list)
-    optional_dependencies: dict[str, list[Requirement]] = dataclasses.field(
-        default_factory=dict
+    dependencies: list[packaging.requirements.Requirement] = dataclasses.field(
+        default_factory=list
+    )
+    optional_dependencies: dict[str, list[packaging.requirements.Requirement]] = (
+        dataclasses.field(default_factory=dict)
     )
     entrypoints: dict[str, dict[str, str]] = dataclasses.field(default_factory=dict)
     authors: list[tuple[str, str | None]] = dataclasses.field(default_factory=list)
@@ -815,8 +815,8 @@ class StandardMetadata:
             norm_extra = packaging.utils.canonicalize_name(extra)
             smart_message["Provides-Extra"] = norm_extra
             for requirement in requirements:
-                smart_message["Requires-Dist"] = str(
-                    _build_extra_req(norm_extra, requirement)
+                smart_message["Requires-Dist"] = _format_extra_req(
+                    norm_extra, requirement
                 )
         if self.readme:
             assert self.readme.content_type  # verified earlier
@@ -871,23 +871,28 @@ def _email_list(people: list[tuple[str, str | None]]) -> str | None:
     )
 
 
-def _build_extra_req(
-    extra: str,
-    requirement: Requirement,
-) -> Requirement:
+def _format_extra_req(
+    extra: str, requirement: packaging.requirements.Requirement
+) -> str:
     """
-    Build a new requirement with an extra marker.
+    Format the requirement with an extra marker.
     """
-    requirement = copy.copy(requirement)
-    if requirement.marker:
-        if "or" in requirement.marker._markers:  # noqa: SLF001
-            requirement.marker = packaging.markers.Marker(
-                f"({requirement.marker}) and extra == {extra!r}"
-            )
-        else:
-            requirement.marker = packaging.markers.Marker(
-                f"{requirement.marker} and extra == {extra!r}"
-            )
-    else:
-        requirement.marker = packaging.markers.Marker(f"extra == {extra!r}")
-    return requirement
+    dependency = str(requirement)
+    marker_text = f"extra == {extra!r}"
+    existing = requirement.marker
+    if existing is not None:
+        original = str(existing)
+        # Strip the whole marker, which can itself contain semicolons.
+        prefix = dependency.removesuffix(f"; {original}")
+        if prefix == dependency:
+            # Normalize the separator used by a custom requirement formatter.
+            normalized = packaging.requirements.Requirement(dependency)
+            prefix = str(normalized).removesuffix(f"; {normalized.marker}")
+        dependency = prefix.rstrip()
+        if "or" in existing._markers:  # noqa: SLF001
+            original = f"({original})"
+        marker_text = f"{original} and {marker_text}"
+
+    marker = packaging.markers.Marker(marker_text)
+    separator = " ; " if requirement.url else "; "
+    return f"{dependency}{separator}{marker}"
