@@ -10,6 +10,14 @@ Documentation notice: the fields with hyphens are not shown due to a sphinx-auto
 
 from __future__ import annotations
 
+__lazy_modules__ = {
+    "packaging.requirements",
+    "packaging.specifiers",
+    "packaging.version",
+    "types",
+    f"{__spec__.parent}.errors",
+}
+
 import functools
 import re
 import sys
