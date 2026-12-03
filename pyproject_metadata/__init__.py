@@ -35,10 +35,10 @@ from __future__ import annotations
 
 __lazy_modules__ = {
     "contextlib",
-    "copy",
     "itertools",
     "keyword",
     "packaging.markers",
+    "packaging.requirements",
     "packaging.specifiers",
     "packaging.utils",
     "packaging.version",
