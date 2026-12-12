@@ -161,7 +161,9 @@ def get_license_files(
     if ensure_list(license_files) is None:
         return None
 
-    return list(_get_files_from_globs(project_dir, license_files, error_collector))
+    # Backends also iterate these paths directly to populate the wheel.
+    files = _get_files_from_globs(project_dir, license_files, error_collector)
+    return sorted(set(files))
 
 
 def get_readme(  # noqa: C901
