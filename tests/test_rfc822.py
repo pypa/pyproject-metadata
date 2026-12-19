@@ -202,7 +202,15 @@ def test_known_field() -> None:
     assert str(message) == "Platform: Value\n\n"
 
 
-def test_convert_optional_dependencies() -> None:
+@pytest.mark.parametrize(
+    "condition",
+    [
+        'os_name == "nt" or sys_platform == "win32"',
+        '(os_name == "nt" or sys_platform == "win32")',
+        '((os_name == "nt" or sys_platform == "win32"))',
+    ],
+)
+def test_convert_optional_dependencies(condition: str) -> None:
     metadata = pyproject_metadata.StandardMetadata.from_pyproject(
         {
             "project": {
@@ -210,7 +218,7 @@ def test_convert_optional_dependencies() -> None:
                 "version": "0.1.0",
                 "optional-dependencies": {
                     "test": [
-                        'foo; os_name == "nt" or sys_platform == "win32"',
+                        f"foo; {condition}",
                         'bar; os_name == "posix" and sys_platform == "linux"',
                         "baz @ https://example.com/pkg;param",
                     ],
