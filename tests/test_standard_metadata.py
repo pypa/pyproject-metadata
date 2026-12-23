@@ -1141,6 +1141,34 @@ def test_load_multierror(
         assert "Failed to parse pyproject.toml" in repr(execinfo.value)
 
 
+@pytest.mark.parametrize("value", [3, True, "version"])
+def test_load_non_list_dynamic(value: object, all_errors: bool) -> None:
+    data = {
+        "project": {
+            "name": "test",
+            "version": "1.0",
+            "dynamic": value,
+        }
+    }
+    expected = (
+        r'Field "project\.dynamic" has an invalid type, expecting list\[Literal\['
+    )
+    if not all_errors:
+        with pytest.raises(pyproject_metadata.ConfigurationError, match=expected):
+            pyproject_metadata.StandardMetadata.from_pyproject(data)
+    else:
+        data["project"]["requires-python"] = 42
+        with pytest.raises(pyproject_metadata.errors.ExceptionGroup) as exc_info:
+            pyproject_metadata.StandardMetadata.from_pyproject(data, all_errors=True)
+        messages = [str(error) for error in exc_info.value.exceptions]
+        assert len(messages) == 2
+        assert any(re.search(expected, message) for message in messages)
+        assert any(
+            'Field "project.requires-python" has an invalid type' in message
+            for message in messages
+        )
+
+
 def test_load_non_table_project(all_errors: bool) -> None:
     error = 'Field "project" has an invalid type, expecting ProjectTable (got list)'
     data = {"project": ["oops"]}
