@@ -473,7 +473,10 @@ class StandardMetadata:
                     warn=allow_extra_keys is None,
                 )
 
-        dynamic = project.get("dynamic", [])
+        raw_dynamic: object = project.get("dynamic", [])
+        # The project-table validator reports a non-list value. Continue
+        # collecting other errors without iterating the malformed field.
+        dynamic = raw_dynamic if isinstance(raw_dynamic, list) else []
 
         dual_dynamic: set[str] = set()
         for field in dynamic:
