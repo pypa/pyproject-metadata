@@ -105,6 +105,25 @@ def ensure_people(val: object) -> list[tuple[str, str | None]]:
     return [(entry.get("name", "Unknown"), entry.get("email")) for entry in val]
 
 
+def _read_metadata_file(
+    file: pathlib.Path, filename: str, field: str, error_collector: ErrorCollector
+) -> str | None:
+    """Read UTF-8 metadata text and report errors against its project field."""
+    key = f"project.{field}.file"
+    if not file.is_file():
+        msg = "{label} file not found ({filename!r})"
+        error_collector.config_error(
+            msg, key=key, label=field.capitalize(), filename=filename
+        )
+        return None
+    try:
+        return file.read_text(encoding="utf-8")
+    except UnicodeDecodeError:
+        msg = "{filename!r} is not a valid UTF-8 file"
+        error_collector.config_error(msg, key=key, filename=filename)
+        return None
+
+
 def get_license(
     project: ProjectTable, project_dir: pathlib.Path, error_collector: ErrorCollector
 ) -> License | str | None:
@@ -135,13 +154,9 @@ def get_license(
 
     if filename is not None:
         file = project_dir.joinpath(filename)
-        if not file.is_file():
-            msg = "License file not found ({filename!r})"
-            error_collector.config_error(
-                msg, key="project.license.file", filename=filename
-            )
+        text = _read_metadata_file(file, filename, "license", error_collector)
+        if text is None:
             return None
-        text = file.read_text(encoding="utf-8")
 
     assert text is not None
     return License(text, file)
@@ -225,13 +240,9 @@ def get_readme(  # noqa: C901
 
     if filename is not None:
         file = project_dir.joinpath(filename)
-        if not file.is_file():
-            msg = "Readme file not found ({filename!r})"
-            error_collector.config_error(
-                msg, key="project.readme.file", filename=filename
-            )
+        text = _read_metadata_file(file, filename, "readme", error_collector)
+        if text is None:
             return None
-        text = file.read_text(encoding="utf-8")
 
     assert text is not None
     return Readme(text, file, content_type)
