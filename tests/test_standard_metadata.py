@@ -2527,3 +2527,45 @@ def test_dotted_extra_preserves_valid_requirements() -> None:
         'sphinx>=7; extra == "docs-test"',
         'pytest>=7; extra == "other"',
     ]
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "filename"),
+    [
+        ("readme", "README.md", "README.md"),
+        ("readme", {"file": "README.rst", "content-type": "text/x-rst"}, "README.rst"),
+        ("license", {"file": "LICENSE"}, "LICENSE"),
+    ],
+)
+def test_invalid_utf8_metadata_file(
+    field: str, value: object, filename: str, tmp_path: pathlib.Path
+) -> None:
+    (tmp_path / filename).write_bytes(b"\xff")
+    with pytest.raises(pyproject_metadata.ConfigurationError, match="UTF-8") as caught:
+        pyproject_metadata.StandardMetadata.from_pyproject(
+            {"project": {"name": "sample", "version": "1", field: value}}, tmp_path
+        )
+    assert caught.value.key == f"project.{field}.file"
+    assert filename in str(caught.value)
+
+
+def test_collect_invalid_utf8_files(tmp_path: pathlib.Path) -> None:
+    (tmp_path / "README.md").write_bytes(b"\xff")
+    (tmp_path / "LICENSE").write_bytes(b"\xff")
+    with pytest.raises(pyproject_metadata.errors.ExceptionGroup) as caught:
+        pyproject_metadata.StandardMetadata.from_pyproject(
+            {
+                "project": {
+                    "name": "sample",
+                    "version": "1",
+                    "license": {"file": "LICENSE"},
+                    "readme": "README.md",
+                }
+            },
+            tmp_path,
+            all_errors=True,
+        )
+    assert {str(error) for error in caught.value.exceptions} == {
+        "'LICENSE' is not a valid UTF-8 file",
+        "'README.md' is not a valid UTF-8 file",
+    }
