@@ -890,6 +890,8 @@ def _format_extra_req(
             prefix = str(normalized).removesuffix(f"; {normalized.marker}")
         dependency = prefix.rstrip()
         # Marker serialization drops redundant outer parentheses.
+        # This can be `existing & extra_marker` once packaging>=26.4 is required;
+        # str() of the result can lose required parentheses before that.
         markers = existing._markers  # noqa: SLF001
         while len(markers) == 1 and isinstance(markers[0], list):
             markers = markers[0]
