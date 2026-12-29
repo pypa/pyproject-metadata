@@ -162,7 +162,8 @@ def downstream(session: nox.Session, project: str) -> None:
     if project == "conan-py-build":
         session.install("-e.[dev]", "pip")
         session.run("pip", "list")
-        session.run("pytest", env=env)
+        # Conan 2.36 changed the error message this test matches
+        session.run("pytest", "-knot test_resolve_conanfile_path_rejects_txt", env=env)
 
 
 if __name__ == "__main__":
