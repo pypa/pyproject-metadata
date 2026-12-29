@@ -889,7 +889,13 @@ def _format_extra_req(
             normalized = packaging.requirements.Requirement(dependency)
             prefix = str(normalized).removesuffix(f"; {normalized.marker}")
         dependency = prefix.rstrip()
-        if "or" in existing._markers:  # noqa: SLF001
+        # Marker serialization drops redundant outer parentheses.
+        # This can be `existing & extra_marker` once packaging>=26.4 is required;
+        # str() of the result can lose required parentheses before that.
+        markers = existing._markers  # noqa: SLF001
+        while len(markers) == 1 and isinstance(markers[0], list):
+            markers = markers[0]
+        if "or" in markers:
             original = f"({original})"
         marker_text = f"{original} and {marker_text}"
 
