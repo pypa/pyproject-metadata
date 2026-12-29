@@ -1100,9 +1100,11 @@ def test_load(
                 [project]
                 name = 'test'
                 version = "0.1.0"
-                license-files = ['../LICENSE', '/LICENSE', 'foo/../../LICENSE']
+                license-files = ['', './', '../LICENSE', '/LICENSE', 'foo/../../LICENSE']
             """,
             [
+                "'' is an invalid \"project.license-files\" glob: the pattern must match files within the project directory",
+                "'./' is an invalid \"project.license-files\" glob: the pattern must match files within the project directory",
                 "'../LICENSE' is an invalid \"project.license-files\" glob: the pattern must match files within the project directory",
                 "'/LICENSE' is an invalid \"project.license-files\" glob: the pattern must match files within the project directory",
                 "'foo/../../LICENSE' is an invalid \"project.license-files\" glob: the pattern must match files within the project directory",

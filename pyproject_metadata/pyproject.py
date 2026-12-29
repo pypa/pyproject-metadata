@@ -311,11 +311,12 @@ def _get_files_from_globs(
 ) -> Generator[pathlib.Path, None, None]:
     """Given a list of globs, get files that match."""
     for glob in globs:
-        # Reject any glob that escapes the project directory: absolute paths
-        # (POSIX or Windows) or any pattern containing a ".." path segment.
+        # Reject empty patterns (including "./") before Path.glob raises,
+        # as well as patterns that escape the project directory.
         pure_path = pathlib.PurePosixPath(glob)
         if (
-            pure_path.is_absolute()
+            not pure_path.parts
+            or pure_path.is_absolute()
             or pathlib.PureWindowsPath(glob).is_absolute()
             or ".." in pure_path.parts
             or ".." in pathlib.PureWindowsPath(glob).parts
