@@ -72,6 +72,9 @@ def get_name(type_hint: type[object]) -> str:
     Get the name of a type hint as a readable modern Python type.
     """
     if origin := typing.get_origin(type_hint):
-        arg_names = ", ".join(get_name(a) for a in typing.get_args(type_hint))
+        arg_names = ", ".join(
+            repr(arg) if origin is typing.Literal else get_name(arg)
+            for arg in typing.get_args(type_hint)
+        )
         return f"{origin.__name__}[{arg_names}]"
     return type_hint.__name__

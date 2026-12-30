@@ -473,7 +473,10 @@ class StandardMetadata:
                     warn=allow_extra_keys is None,
                 )
 
-        dynamic = project.get("dynamic", [])
+        raw_dynamic: object = project.get("dynamic", [])
+        # The project-table validator reports a non-list value. Continue
+        # collecting other errors without iterating the malformed field.
+        dynamic = raw_dynamic if isinstance(raw_dynamic, list) else []
 
         dual_dynamic: set[str] = set()
         for field in dynamic:
@@ -889,7 +892,13 @@ def _format_extra_req(
             normalized = packaging.requirements.Requirement(dependency)
             prefix = str(normalized).removesuffix(f"; {normalized.marker}")
         dependency = prefix.rstrip()
-        if "or" in existing._markers:  # noqa: SLF001
+        # Marker serialization drops redundant outer parentheses.
+        # This can be `existing & extra_marker` once packaging>=26.4 is required;
+        # str() of the result can lose required parentheses before that.
+        markers = existing._markers  # noqa: SLF001
+        while len(markers) == 1 and isinstance(markers[0], list):
+            markers = markers[0]
+        if "or" in markers:
             original = f"({original})"
         marker_text = f"{original} and {marker_text}"
 

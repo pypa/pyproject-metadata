@@ -1100,9 +1100,11 @@ def test_load(
                 [project]
                 name = 'test'
                 version = "0.1.0"
-                license-files = ['../LICENSE', '/LICENSE', 'foo/../../LICENSE']
+                license-files = ['', './', '../LICENSE', '/LICENSE', 'foo/../../LICENSE']
             """,
             [
+                "'' is an invalid \"project.license-files\" glob: the pattern must match files within the project directory",
+                "'./' is an invalid \"project.license-files\" glob: the pattern must match files within the project directory",
                 "'../LICENSE' is an invalid \"project.license-files\" glob: the pattern must match files within the project directory",
                 "'/LICENSE' is an invalid \"project.license-files\" glob: the pattern must match files within the project directory",
                 "'foo/../../LICENSE' is an invalid \"project.license-files\" glob: the pattern must match files within the project directory",
@@ -1139,6 +1141,34 @@ def test_load_multierror(
         assert len(args) == len(errors)
         assert args == errors
         assert "Failed to parse pyproject.toml" in repr(execinfo.value)
+
+
+@pytest.mark.parametrize("value", [3, True, "version"])
+def test_load_non_list_dynamic(value: object, all_errors: bool) -> None:
+    data = {
+        "project": {
+            "name": "test",
+            "version": "1.0",
+            "dynamic": value,
+        }
+    }
+    expected = (
+        r'Field "project\.dynamic" has an invalid type, expecting list\[Literal\['
+    )
+    if not all_errors:
+        with pytest.raises(pyproject_metadata.ConfigurationError, match=expected):
+            pyproject_metadata.StandardMetadata.from_pyproject(data)
+    else:
+        data["project"]["requires-python"] = 42
+        with pytest.raises(pyproject_metadata.errors.ExceptionGroup) as exc_info:
+            pyproject_metadata.StandardMetadata.from_pyproject(data, all_errors=True)
+        messages = [str(error) for error in exc_info.value.exceptions]
+        assert len(messages) == 2
+        assert any(re.search(expected, message) for message in messages)
+        assert any(
+            'Field "project.requires-python" has an invalid type' in message
+            for message in messages
+        )
 
 
 def test_load_non_table_project(all_errors: bool) -> None:
@@ -2546,3 +2576,45 @@ def test_dotted_extra_preserves_valid_requirements() -> None:
         'sphinx>=7; extra == "docs-test"',
         'pytest>=7; extra == "other"',
     ]
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "filename"),
+    [
+        ("readme", "README.md", "README.md"),
+        ("readme", {"file": "README.rst", "content-type": "text/x-rst"}, "README.rst"),
+        ("license", {"file": "LICENSE"}, "LICENSE"),
+    ],
+)
+def test_invalid_utf8_metadata_file(
+    field: str, value: object, filename: str, tmp_path: pathlib.Path
+) -> None:
+    (tmp_path / filename).write_bytes(b"\xff")
+    with pytest.raises(pyproject_metadata.ConfigurationError, match="UTF-8") as caught:
+        pyproject_metadata.StandardMetadata.from_pyproject(
+            {"project": {"name": "sample", "version": "1", field: value}}, tmp_path
+        )
+    assert caught.value.key == f"project.{field}.file"
+    assert filename in str(caught.value)
+
+
+def test_collect_invalid_utf8_files(tmp_path: pathlib.Path) -> None:
+    (tmp_path / "README.md").write_bytes(b"\xff")
+    (tmp_path / "LICENSE").write_bytes(b"\xff")
+    with pytest.raises(pyproject_metadata.errors.ExceptionGroup) as caught:
+        pyproject_metadata.StandardMetadata.from_pyproject(
+            {
+                "project": {
+                    "name": "sample",
+                    "version": "1",
+                    "license": {"file": "LICENSE"},
+                    "readme": "README.md",
+                }
+            },
+            tmp_path,
+            all_errors=True,
+        )
+    assert {str(error) for error in caught.value.exceptions} == {
+        "'LICENSE' is not a valid UTF-8 file",
+        "'README.md' is not a valid UTF-8 file",
+    }
