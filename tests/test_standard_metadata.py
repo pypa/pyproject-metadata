@@ -1699,6 +1699,32 @@ def test_as_rfc822_spdx(monkeypatch: pytest.MonkeyPatch) -> None:
     assert core_metadata.get_payload() is None
 
 
+def test_overlapping_license_file_globs(tmp_path: pathlib.Path) -> None:
+    for name in ("LICENSE.txt", "AUTHORS.txt", "LICENSE.md"):
+        (tmp_path / name).touch()
+    metadata = pyproject_metadata.StandardMetadata.from_pyproject(
+        {
+            "project": {
+                "name": "example",
+                "version": "1.2.3",
+                "license-files": ["LICENSE.txt", "LICENSE*", "*.txt", "LICENSE.md"],
+            }
+        },
+        project_dir=tmp_path,
+    )
+
+    assert metadata.license_files == [
+        pathlib.Path("LICENSE.txt"),
+        pathlib.Path("LICENSE.md"),
+        pathlib.Path("AUTHORS.txt"),
+    ]
+    assert metadata.as_rfc822().get_all("License-File") == [
+        "AUTHORS.txt",
+        "LICENSE.md",
+        "LICENSE.txt",
+    ]
+
+
 def test_as_rfc822_spdx_empty_glob(
     monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path, all_errors: bool
 ) -> None:

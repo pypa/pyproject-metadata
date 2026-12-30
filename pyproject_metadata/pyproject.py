@@ -176,7 +176,9 @@ def get_license_files(
     if ensure_list(license_files) is None:
         return None
 
-    return list(_get_files_from_globs(project_dir, license_files, error_collector))
+    # Backends copy these files into wheels. Keep only the first match for each path.
+    files = _get_files_from_globs(project_dir, license_files, error_collector)
+    return list(dict.fromkeys(files))
 
 
 def get_readme(  # noqa: C901
