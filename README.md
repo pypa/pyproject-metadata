@@ -90,13 +90,11 @@ library (the canonical source for classifiers), and run:
 ```python
 import trove_classifiers
 
-metadata_classifieres = {
-    c for c in metadata.classifiers if not c.startswith("Private ::")
-}
-invalid_classifiers = set(metadata.classifiers) - trove_classifiers.classifiers
+public_classifiers = {c for c in metadata.classifiers if not c.startswith("Private ::")}
+invalid_classifiers = public_classifiers - trove_classifiers.classifiers
 
 # Also the deprecated dict if you want it
-dep_names = set(metadata.classifiers) & set(trove_classifiers.deprecated_classifiers)
+dep_names = public_classifiers & trove_classifiers.deprecated_classifiers.keys()
 deprecated_classifiers = {
     k: trove_classifiers.deprecated_classifiers[k] for k in dep_names
 }
