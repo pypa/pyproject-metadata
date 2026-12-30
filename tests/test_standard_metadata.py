@@ -323,6 +323,16 @@ def all_errors(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) 
                 [project]
                 name = "test"
                 version = "0.1.0"
+                readme = { text = "...", content-type = "   " }
+            """,
+            'Field "project.readme.content-type" must not be empty',
+            id="Whitespace-only content-type for readme",
+        ),
+        pytest.param(
+            """
+                [project]
+                name = "test"
+                version = "0.1.0"
                 description = true
             """,
             'Field "project.description" has an invalid type, expecting str (got bool)',
