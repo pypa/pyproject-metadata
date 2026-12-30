@@ -117,7 +117,7 @@ def _read_metadata_file(
         )
         return None
     try:
-        return file.read_text(encoding="utf-8")
+        return file.read_text(encoding="utf-8-sig")
     except UnicodeDecodeError:
         msg = "{filename!r} is not a valid UTF-8 file"
         error_collector.config_error(msg, key=key, filename=filename)
