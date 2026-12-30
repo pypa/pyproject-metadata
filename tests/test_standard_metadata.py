@@ -1676,15 +1676,22 @@ def test_overlapping_license_file_globs(tmp_path: pathlib.Path) -> None:
             "project": {
                 "name": "example",
                 "version": "1.2.3",
-                "license-files": ["LICENSE*", "*.txt", "LICENSE.md"],
+                "license-files": ["LICENSE.txt", "LICENSE*", "*.txt", "LICENSE.md"],
             }
         },
         project_dir=tmp_path,
     )
 
-    expected = ["AUTHORS.txt", "LICENSE.md", "LICENSE.txt"]
-    assert metadata.license_files == [pathlib.Path(name) for name in expected]
-    assert metadata.as_rfc822().get_all("License-File") == expected
+    assert metadata.license_files == [
+        pathlib.Path("LICENSE.txt"),
+        pathlib.Path("LICENSE.md"),
+        pathlib.Path("AUTHORS.txt"),
+    ]
+    assert metadata.as_rfc822().get_all("License-File") == [
+        "AUTHORS.txt",
+        "LICENSE.md",
+        "LICENSE.txt",
+    ]
 
 
 def test_as_rfc822_spdx_empty_glob(
