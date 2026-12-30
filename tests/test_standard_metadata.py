@@ -2609,3 +2609,20 @@ def test_collect_invalid_utf8_files(tmp_path: pathlib.Path) -> None:
         "'LICENSE' is not a valid UTF-8 file",
         "'README.md' is not a valid UTF-8 file",
     }
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "filename"),
+    [
+        ("readme", "README.md", "README.md"),
+        ("license", {"file": "LICENSE"}, "LICENSE"),
+    ],
+)
+def test_metadata_file_bom_stripped(
+    field: str, value: object, filename: str, tmp_path: pathlib.Path
+) -> None:
+    (tmp_path / filename).write_bytes(b"\xef\xbb\xbfSome text")
+    metadata = pyproject_metadata.StandardMetadata.from_pyproject(
+        {"project": {"name": "sample", "version": "1", field: value}}, tmp_path
+    )
+    assert getattr(metadata, field).text == "Some text"
