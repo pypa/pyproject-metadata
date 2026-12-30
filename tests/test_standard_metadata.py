@@ -573,6 +573,27 @@ def all_errors(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) 
             """
                 [project]
                 name = "test"
+                version = "1"
+                license = "MIT"
+                classifiers = [42]
+            """,
+            'Field "project.classifiers[0]" has an invalid type, expecting str (got int)',
+            id="Invalid classifier with license expression",
+        ),
+        pytest.param(
+            """
+                [project]
+                name = "test"
+                version = "1"
+                urls = 42
+            """,
+            'Field "project.urls" has an invalid type, expecting dict[str, str] (got int)',
+            id="Non-iterable URLs",
+        ),
+        pytest.param(
+            """
+                [project]
+                name = "test"
                 version = "0.1.0"
                 classifiers = "some string!"
             """,

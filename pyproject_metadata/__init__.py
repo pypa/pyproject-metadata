@@ -566,8 +566,9 @@ class StandardMetadata:
                 entrypoints=entrypoints,
                 authors=authors,
                 maintainers=maintainers,
-                urls=project.get("urls", {}),
-                classifiers=project.get("classifiers", []),
+                # With all_errors, the table can still contain invalid values.
+                urls=pyproject.ensure_dict(project.get("urls")) or {},
+                classifiers=pyproject.ensure_list(project.get("classifiers")) or [],
                 keywords=project.get("keywords", []),
                 scripts=project.get("scripts", {}),
                 gui_scripts=project.get("gui-scripts", {}),
