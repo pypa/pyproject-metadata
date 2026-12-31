@@ -55,16 +55,15 @@ folder, preserving the original source structure.
 
 ## Dynamic Metadata (METADATA 2.2+)
 
-Pyproject-metadata supports dynamic metadata. To use it, specify your METADATA
-fields in `dynamic_metadata`. If you want to convert `pyproject.toml` field
-names to METADATA field(s), use
-`pyproject_metadata.pyproject_to_metadata("field-name")`, which will return a
-frozenset of metadata names that are touched by that field.
+Specify your METADATA fields in `dynamic_metadata`. To look up the METADATA
+fields for a `pyproject.toml` key, use `pyproject_metadata.field_to_metadata`.
+For example, `pyproject_metadata.field_to_metadata("readme")` returns a
+frozenset containing `Description` and `Description-Content-Type`.
 
 ## Adding extra fields
 
-You can add extra fields to the Message returned by `to_rfc822()`, as long as
-they are valid metadata entries.
+You can add valid metadata fields to the message returned by
+`metadata.as_rfc822()`.
 
 ## Collecting multiple errors
 
@@ -75,12 +74,13 @@ just `ExceptionGroup` on Python 3.11+).
 
 ## Validating extra fields
 
-By default, a warning (`pyproject_metadata.errors.ExtraKeyWarning`) will be
-issued for extra fields at the project table. You can pass `allow_extra_keys=`
-to either avoid the check (`True`) or hard error (`False`). If you want to
-detect extra keys, you can get them with `pyproject_metadata.extra_top_level`
-and `pyproject_metadata.extra_build_system`. It is recommended that build
-systems only warn on failures with these extra keys.
+By default, extra keys in `[project]` trigger a
+`pyproject_metadata.errors.ConfigurationWarning`. Pass `allow_extra_keys=True`
+to skip the check or `allow_extra_keys=False` to raise an error.
+
+Use `pyproject_metadata.extras_top_level` and
+`pyproject_metadata.extras_build_system` to find extra keys at the top level and
+in `[build-system]`. Build systems should only warn about these keys.
 
 ## Validating classifiers
 
