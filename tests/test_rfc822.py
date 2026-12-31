@@ -338,3 +338,38 @@ def test_long_version() -> None:
     """)
         + "\n\n"
     )
+
+
+@pytest.mark.parametrize(
+    ("raw_license", "expected_lines"),
+    [
+        pytest.param("Line 1\rLine 2", ["Line 1", "Line 2"], id="bare-cr"),
+        pytest.param("Line 1\r\nLine 2", ["Line 1", "Line 2"], id="crlf"),
+        pytest.param("Line 1\r", ["Line 1", ""], id="trailing-cr"),
+        pytest.param("A\r\nB\rC\n\rD", ["A", "B", "C", "", "D"], id="mixed"),
+        pytest.param("Unicøde 🕵️\rLine 2", ["Unicøde 🕵️", "Line 2"], id="unicode-cr"),
+    ],
+)
+def test_header_carriage_returns(raw_license: str, expected_lines: list[str]) -> None:
+    metadata = pyproject_metadata.StandardMetadata.from_pyproject(
+        {
+            "project": {
+                "name": "example",
+                "version": "1.0.0",
+                "license": {"text": raw_license},
+                "dependencies": ["requests>=2.0"],
+            }
+        }
+    )
+    message = metadata.as_rfc822()
+    expected_folded = "\n         ".join(expected_lines)
+
+    # Stored header values and serialized output normalize CR/CRLF to folded LF.
+    assert "\r" not in str(message)
+    assert dict(message.raw_items())["License"] == expected_folded
+
+    parsed = email.message_from_string(str(message))
+    assert parsed.get_all("License") == [expected_folded]
+    assert parsed.get_all("Requires-Dist") == ["requests>=2.0"]
+    assert parsed.get_payload() == ""
+    assert bytes(message) == str(message).encode("utf-8")
