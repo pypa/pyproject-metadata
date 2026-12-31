@@ -2489,7 +2489,15 @@ def test_extra_build_system() -> None:
     )
 
 
-def test_multiline_description_warns() -> None:
+@pytest.mark.parametrize(
+    "description",
+    [
+        pytest.param("this\nis multiline", id="lf"),
+        pytest.param("this\r\nis multiline", id="crlf"),
+        pytest.param("this\ris multiline", id="cr"),
+    ],
+)
+def test_multiline_description_warns(description: str) -> None:
     with pytest.warns(
         pyproject_metadata.errors.ConfigurationWarning,
         match=re.escape(
@@ -2501,7 +2509,7 @@ def test_multiline_description_warns() -> None:
                 "project": {
                     "name": "example",
                     "version": "1.2.3",
-                    "description": "this\nis multiline",
+                    "description": description,
                 },
             }
         )

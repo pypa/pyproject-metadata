@@ -211,6 +211,7 @@ class RFC822Policy(email.policy.EmailPolicy):
             msg = f"Unknown field {name!r}"
             raise ConfigurationError(msg, key=name)
         size = len(name) + 2
+        value = value.replace("\r\n", "\n").replace("\r", "\n")
         value = value.replace("\n", "\n" + " " * size)
         return (name, value)
 
@@ -669,7 +670,9 @@ class StandardMetadata:
                 normalized_extras[normalized] = extra
 
         if warn:
-            if self.description and "\n" in self.description:
+            if self.description and (
+                "\n" in self.description or "\r" in self.description
+            ):
                 warnings.warn(
                     'The one-line summary "project.description" should not contain more than one line. Readers might merge or truncate newlines.',
                     ConfigurationWarning,
