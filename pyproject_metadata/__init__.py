@@ -622,7 +622,8 @@ class StandardMetadata:
         - License classifiers deprecated for metadata_version >= 2.4 (warning)
         - ``license`` is an SPDX license expression if metadata_version >= 2.4
         - ``license_files`` is supported only for metadata_version >= 2.4
-        - ``project_url`` can't contain keys over 32 characters
+        - ``project_url`` can't contain keys over 32 characters, empty keys,
+                    commas or newlines in keys, or empty or whitespace values
         - ``import-name(paces)s`` is only supported on metadata_version >= 2.5
         - ``import-name(space)s`` must be valid names, optionally with ``; private``
         - ``import-names`` and ``import-namespaces`` cannot overlap.
@@ -714,10 +715,19 @@ class StandardMetadata:
             msg = "{key} is only supported when emitting metadata version >= 2.4"
             errors.config_error(msg, key="project.license-files")
 
-        for name in self.urls:
+        for name, url in self.urls.items():
             if len(name) > 32:
                 msg = "{key} names cannot be more than 32 characters long"
                 errors.config_error(msg, key="project.urls", got=name)
+            if not name.strip():
+                msg = "{key} names cannot be empty"
+                errors.config_error(msg, key="project.urls", got=name)
+            if "," in name or "\n" in name or "\r" in name:
+                msg = "{key} names cannot contain commas or newlines"
+                errors.config_error(msg, key="project.urls", got=name)
+            if isinstance(url, str) and (not url or any(char.isspace() for char in url)):
+                msg = "{key} values cannot be empty or contain whitespace"
+                errors.config_error(msg, key="project.urls", got=url)
 
         if (
             self.import_names is not None

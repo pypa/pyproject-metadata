@@ -1563,6 +1563,26 @@ def test_empty_metadata_filename(field: str, value: dict[str, str]) -> None:
         )
 
 
+@pytest.mark.parametrize(
+    "urls",
+    [
+        {"": "https://example.com"},
+        {"   ": "https://example.com"},
+        {"Home, Page": "https://example.com"},
+        {"Home\nPage": "https://example.com"},
+        {"Home": ""},
+        {"Home": "https://example.com/a b"},
+    ],
+)
+def test_invalid_project_urls(urls: dict[str, str]) -> None:
+    with pytest.raises(
+        pyproject_metadata.ConfigurationError, match=r'"project\.urls"'
+    ):
+        pyproject_metadata.StandardMetadata.from_pyproject(
+            {"project": {"name": "x", "version": "1.0", "urls": urls}}
+        )
+
+
 def test_as_rfc822(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.chdir(DIR / "packages/full-metadata")
 
